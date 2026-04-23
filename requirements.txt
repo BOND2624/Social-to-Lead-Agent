@@ -1,0 +1,11 @@
+langgraph>=0.2.30
+langchain>=0.2.14
+langchain-community>=0.2.12
+langchain-text-splitters>=0.2.2
+langchain-google-genai>=1.0.10
+google-generativeai>=0.7.2
+faiss-cpu>=1.8.0.post1
+python-dotenv>=1.0.1
+
+# Optional: enable GPT-4o-mini if you have an OpenAI key
+langchain-openai>=0.1.22
