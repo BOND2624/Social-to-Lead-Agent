@@ -14,15 +14,28 @@ _HIGH_INTENT_RE = re.compile(
     re.I,
 )
 _PRODUCT_RE = re.compile(r"\b(price|pricing|cost|plan|basic|pro|feature|refund|support)\b", re.I)
+_INFO_Q_RE = re.compile(r"\b(refund|refunds|support|policy|pricing|price|cost|feature|features)\b|\?", re.I)
 _BASIC_PICK_RE = re.compile(r"\b(basic)\b.*\b(good|works|fine|ok|okay|perfect|sounds good|i'?ll take)\b|\b(i'?ll take|choose|pick)\b.*\b(basic)\b", re.I)
 _PRO_PICK_RE = re.compile(r"\b(pro)\b.*\b(good|works|fine|ok|okay|perfect|sounds good|i'?ll take)\b|\b(i'?ll take|choose|pick)\b.*\b(pro)\b", re.I)
+_PLAN_MENTION_RE = re.compile(r"\b(basic|pro)\b\s*(plan)?\b", re.I)
+_PLAN_COMMIT_RE = re.compile(
+    r"\b(i\s*(?:want|wanna|would like|was thinking of|am thinking of)|taking|choose|pick|go with|"
+    r"i'?ll take)\b[\s\S]{0,30}\b(basic|pro)\b[\s\S]{0,10}\bplan\b",
+    re.I,
+)
+_DECLINE_RE = re.compile(
+    r"\b(not (?:thinking|planning) (?:of )?(?:buying|getting|taking)|not interested|no thanks|"
+    r"maybe later|just looking|only browsing|not now|don't want (?:a )?plan)\b",
+    re.I,
+)
 
 
 def classify_intent(text: str) -> Intent:
     t = (text or "").strip()
     if not t:
         return "greeting"
-    if _HIGH_INTENT_RE.search(t):
+    # High intent: explicit "sign up / start / buy" OR committing to a plan.
+    if _HIGH_INTENT_RE.search(t) or _PLAN_COMMIT_RE.search(t):
         return "high_intent"
     if _PRODUCT_RE.search(t):
         return "product_pricing"
@@ -89,5 +102,24 @@ def extract_selected_plan(text: str) -> str | None:
         return "basic"
     if _PRO_PICK_RE.search(t):
         return "pro"
+    # Handle terse selections like "basic plan" / "pro plan" / "pro for youtube".
+    m = _PLAN_MENTION_RE.search(t)
+    if m:
+        val = (m.group(1) or "").lower()
+        if val in {"basic", "pro"}:
+            return val
     return None
+
+
+def is_info_question(text: str) -> bool:
+    """
+    True if the user is asking about pricing/features/policies (e.g., refunds/support).
+    Used to let the agent answer questions even during lead capture.
+    """
+    return bool(_INFO_Q_RE.search((text or "").strip()))
+
+
+def is_decline(text: str) -> bool:
+    """User indicates they don't want to buy/choose a plan right now."""
+    return bool(_DECLINE_RE.search((text or "").strip()))
 
